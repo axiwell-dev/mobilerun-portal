@@ -20,6 +20,14 @@ android {
         val updateFeedUrl =
             (project.findProperty("updateFeedUrl") as String?)
                 ?: "https://github.com/droidrun/mobilerun-portal/releases/latest/download/latest.json"
+        // Fiona local-only hardening: these are build-time flags, not UI settings.
+        // Re-enabling any surface requires editing this file and rebuilding.
+        buildConfigField("boolean", "FIONA_LOCAL_ONLY", "true")
+        buildConfigField("boolean", "ENABLE_CLOUD_REVERSE", "false")
+        buildConfigField("boolean", "ENABLE_WEBRTC", "false")
+        buildConfigField("boolean", "ENABLE_SMS_GATEWAY", "false")
+        buildConfigField("boolean", "ENABLE_FILE_ENDPOINTS", "false")
+        buildConfigField("boolean", "ENABLE_APK_INSTALL_FROM_URL", "false")
         buildConfigField(
             "String",
             "UPDATE_FEED_URL",
@@ -53,6 +61,25 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+    // Fiona local agent: llama.cpp on-device inference (JNI/NDK).
+    // arm64 only (Redmi Note 14); requires NDK + CMake at build time.
+    ndkVersion = "26.1.10909125"
+    defaultConfig {
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += "-O3"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
     compileOptions {

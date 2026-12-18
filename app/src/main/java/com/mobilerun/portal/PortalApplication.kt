@@ -24,9 +24,14 @@ class PortalApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val configManager = ConfigManager.getInstance(this)
-        configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
-        configManager.onSmsReset = { SmsStore.getInstance(this).resetKeepingRecentAsync() }
-        SmsBridgeReporter.install(this)
+        // Fiona local-only: no cloud session handling, no SMS bridge reporter.
+        if (com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) {
+            configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
+        }
+        if (com.mobilerun.portal.config.LocalOnlyPolicy.smsGatewayEnabled) {
+            configManager.onSmsReset = { SmsStore.getInstance(this).resetKeepingRecentAsync() }
+            SmsBridgeReporter.install(this)
+        }
         val http402Snapshot = configManager.reverseJoinHttp402Snapshot()
         http402BlockedPresentationState(
             blocked = http402Snapshot.blocked,
