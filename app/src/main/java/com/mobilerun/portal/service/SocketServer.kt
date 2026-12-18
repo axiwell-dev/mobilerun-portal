@@ -67,7 +67,10 @@ class SocketServer(
                 java.util.concurrent.ArrayBlockingQueue(HANDLER_QUEUE_CAPACITY),
                 java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
             )
-            serverSocket = ServerSocket(port).apply { soTimeout = ACCEPT_TIMEOUT_MS }
+            // Fiona local-only: loopback only (was wildcard 0.0.0.0). Reachable
+            // from a computer via `adb forward tcp:8080 tcp:8080`; direct LAN/Wi-Fi
+            // access intentionally no longer works.
+            serverSocket = ServerSocket(port, 50, java.net.InetAddress.getByName(com.mobilerun.portal.config.LocalOnlyPolicy.LOOPBACK_HOST)).apply { soTimeout = ACCEPT_TIMEOUT_MS }
             isRunning.set(true)
 
             // Accept on a DEDICATED thread, never on the handler pool, so handlers

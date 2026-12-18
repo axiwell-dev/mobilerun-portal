@@ -194,6 +194,13 @@ class ReverseConnectionService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        // Fiona local-only: cloud reverse service is disabled at build time
+        // (and android:enabled=false in the manifest). Never connect out.
+        if (!com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) {
+            Log.w(TAG, "Reverse/cloud connection disabled in Fiona local build; stopping")
+            stopSelf()
+            return
+        }
         instance = this
         configManager = ConfigManager.getInstance(this)
         retryController = ReverseConnectionRetryController(
@@ -211,6 +218,10 @@ class ReverseConnectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         Log.d(
             TAG,
             "onStartCommand: intent=$intent, action=${intent?.action}, flags=$flags, startId=$startId"
