@@ -21,7 +21,7 @@ class PortalWebSocketServer(
     private val actionDispatcher: ActionDispatcher,
     private val configManager: ConfigManager,
     private val onServerStarted: (() -> Unit)? = null,
-) : WebSocketServer(InetSocketAddress(port)) {
+) : WebSocketServer(InetSocketAddress(com.mobilerun.portal.config.LocalOnlyPolicy.LOOPBACK_HOST, port)) { // Fiona: loopback only, was wildcard; use adb forward tcp:8081
 
     companion object {
         private const val TAG = "PortalWSServer"

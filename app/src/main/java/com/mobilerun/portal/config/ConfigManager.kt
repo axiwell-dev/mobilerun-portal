@@ -432,8 +432,10 @@ class ConfigManager private constructor(private val context: Context) {
     var reverseConnectionEnabled: Boolean
         get() = reverseConnectionEnabledInProcess
         set(value) {
-            reverseConnectionEnabledInProcess = value
-            devicePrefs.edit { putBoolean(KEY_REVERSE_CONNECTION_WAS_ENABLED, value) }
+            // Fiona local-only: cloud reverse can never be enabled at runtime.
+            val effective = value && LocalOnlyPolicy.cloudReverseEnabled
+            reverseConnectionEnabledInProcess = effective
+            devicePrefs.edit { putBoolean(KEY_REVERSE_CONNECTION_WAS_ENABLED, effective) }
         }
 
     /** Stops restarts from resuming the connection without changing the runtime flag. */
@@ -443,15 +445,18 @@ class ConfigManager private constructor(private val context: Context) {
 
     /** Whether the cloud connection was left on before the process last died. */
     val reverseConnectionWasEnabled: Boolean
-        get() = devicePrefs.getBoolean(KEY_REVERSE_CONNECTION_WAS_ENABLED, false)
+        get() = LocalOnlyPolicy.cloudReverseEnabled &&
+            devicePrefs.getBoolean(KEY_REVERSE_CONNECTION_WAS_ENABLED, false)
 
     // Device prefs: never restored from backup, cleared on sign-out and reset.
     var reconnectAfterRestartEnabled: Boolean
-        get() = devicePrefs.getBoolean(KEY_RECONNECT_AFTER_RESTART_ENABLED, false)
+        get() = LocalOnlyPolicy.cloudReverseEnabled &&
+            devicePrefs.getBoolean(KEY_RECONNECT_AFTER_RESTART_ENABLED, false)
         set(value) {
-            if (reconnectAfterRestartEnabled == value) return
-            devicePrefs.edit { putBoolean(KEY_RECONNECT_AFTER_RESTART_ENABLED, value) }
-            listeners.forEach { it.onReconnectAfterRestartEnabledChanged(value) }
+            val effective = value && LocalOnlyPolicy.cloudReverseEnabled
+            if (reconnectAfterRestartEnabled == effective) return
+            devicePrefs.edit { putBoolean(KEY_RECONNECT_AFTER_RESTART_ENABLED, effective) }
+            listeners.forEach { it.onReconnectAfterRestartEnabledChanged(effective) }
         }
 
     val hasCloudCredentials: Boolean
