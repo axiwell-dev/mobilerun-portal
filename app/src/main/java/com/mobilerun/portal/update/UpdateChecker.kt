@@ -95,6 +95,8 @@ object UpdateChecker {
         context: Context,
         callback: (UpdateCheckResult) -> Unit,
     ) {
+        // Fiona local-only: no update feed fetch, no APK download/install from URL.
+        if (!com.mobilerun.portal.config.LocalOnlyPolicy.apkInstallFromUrlEnabled) return
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val cached = getCachedUpdate(context)
@@ -113,6 +115,8 @@ object UpdateChecker {
         context: Context,
         callback: (UpdateCheckResult) -> Unit,
     ) {
+        // Fiona local-only: no update feed fetch, no APK download/install from URL.
+        if (!com.mobilerun.portal.config.LocalOnlyPolicy.apkInstallFromUrlEnabled) return
         val request = Request.Builder()
             .url(BuildConfig.UPDATE_FEED_URL)
             .header("Accept", "application/json")
@@ -191,6 +195,8 @@ object UpdateChecker {
         onProgress: (Int) -> Unit,
         onError: (String) -> Unit,
     ) {
+        // Fiona local-only: no update feed fetch, no APK download/install from URL.
+        if (!com.mobilerun.portal.config.LocalOnlyPolicy.apkInstallFromUrlEnabled) return onError("disabled_in_fiona_local_build: install")
         if (!updateInstallInProgress.compareAndSet(false, true)) {
             return
         }
