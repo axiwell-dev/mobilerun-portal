@@ -24,6 +24,7 @@ import com.mobilerun.portal.input.TextInputResult
 import com.mobilerun.portal.core.JsonBuilders
 import com.mobilerun.portal.core.StateRepository
 import com.mobilerun.portal.config.ConfigManager
+import com.mobilerun.portal.config.LocalOnlyPolicy
 import com.mobilerun.portal.location.AndroidLocationSource
 import com.mobilerun.portal.location.LocationReader
 import com.mobilerun.portal.service.GestureController
@@ -206,19 +207,25 @@ class ApiHandler(
     // Queries
     fun ping() = ApiResponse.Success("pong")
 
-    fun getSmsCapabilities(): ApiResponse = smsController.capabilities()
+    fun getSmsCapabilities(): ApiResponse =
+        if (!LocalOnlyPolicy.smsGatewayEnabled) LocalOnlyPolicy.disabled("sms") else smsController.capabilities()
 
-    fun sendSms(params: JSONObject): ApiResponse = smsController.send(params)
+    fun sendSms(params: JSONObject): ApiResponse =
+        if (!LocalOnlyPolicy.smsGatewayEnabled) LocalOnlyPolicy.disabled("sms") else smsController.send(params)
 
-    fun getSmsStatus(params: JSONObject): ApiResponse = smsController.status(params)
+    fun getSmsStatus(params: JSONObject): ApiResponse =
+        if (!LocalOnlyPolicy.smsGatewayEnabled) LocalOnlyPolicy.disabled("sms") else smsController.status(params)
 
-    fun listSmsMessages(params: JSONObject): ApiResponse = smsController.listMessages(params)
+    fun listSmsMessages(params: JSONObject): ApiResponse =
+        if (!LocalOnlyPolicy.smsGatewayEnabled) LocalOnlyPolicy.disabled("sms") else smsController.listMessages(params)
 
-    fun getSmsMessage(params: JSONObject): ApiResponse = smsController.getMessage(params)
+    fun getSmsMessage(params: JSONObject): ApiResponse =
+        if (!LocalOnlyPolicy.smsGatewayEnabled) LocalOnlyPolicy.disabled("sms") else smsController.getMessage(params)
 
     /** Relay-only SMS bridge calls; never routed from the local HTTP or WebSocket servers. */
     fun handleSmsBridge(method: String, params: JSONObject): ApiResponse =
-        when (val result = smsBridge.handle(method, params)) {
+        if (!LocalOnlyPolicy.smsGatewayEnabled) LocalOnlyPolicy.disabled("sms")
+        else when (val result = smsBridge.handle(method, params)) {
             is SmsBridgeResult.Ok -> ApiResponse.RawObject(result.json)
             is SmsBridgeResult.Failure -> ApiResponse.Error(result.error.wire)
             is SmsBridgeResult.UnknownMethod -> ApiResponse.Error("Unknown method: ${result.method}")
@@ -1900,6 +1907,7 @@ class ApiHandler(
     }
 
     fun installFromUrls(urls: List<String>, hideOverlay: Boolean = false): ApiResponse {
+        if (!LocalOnlyPolicy.apkInstallFromUrlEnabled) return LocalOnlyPolicy.disabled("install")
         if (urls.isEmpty()) return ApiResponse.Error("No APK URLs provided")
 
         if (!context.packageManager.canRequestPackageInstalls()) {
@@ -2074,6 +2082,7 @@ class ApiHandler(
     }
 
     fun startStream(params: JSONObject): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         val captureSize = selectCaptureSize(params)
         val fps = params.optInt("fps", 30).coerceIn(1, 60)
         val sessionId = params.optString("sessionId").trim()
@@ -2191,6 +2200,7 @@ class ApiHandler(
     }
 
     fun stopStream(sessionId: String, graceful: Boolean = false): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         if (sessionId.isBlank()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
         }
@@ -2209,6 +2219,7 @@ class ApiHandler(
     }
 
     fun connectWebRtc(params: JSONObject): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         val sessionId = params.optString("sessionId").trim()
         if (sessionId.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
@@ -2258,6 +2269,7 @@ class ApiHandler(
     }
 
     fun handleWebRtcAnswer(sdp: String, sessionId: String): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         if (sessionId.isBlank()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
         }
@@ -2276,6 +2288,7 @@ class ApiHandler(
         sdpMLineIndex: Int,
         sessionId: String,
     ): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         if (sessionId.isBlank()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
         }
@@ -2292,6 +2305,7 @@ class ApiHandler(
     }
 
     fun handleWebRtcOffer(sdp: String, sessionId: String): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         if (sessionId.isBlank()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
         }
@@ -2305,6 +2319,7 @@ class ApiHandler(
     }
 
     fun handleWebRtcRtcConfiguration(params: JSONObject): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         val sessionId = params.optString("sessionId").trim()
         if (sessionId.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
@@ -2327,6 +2342,7 @@ class ApiHandler(
     }
 
     fun handleWebRtcRequestFrame(sessionId: String): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         if (sessionId.isBlank()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
         }
@@ -2335,6 +2351,7 @@ class ApiHandler(
     }
 
     fun handleWebRtcKeepAlive(sessionId: String): ApiResponse {
+        if (!LocalOnlyPolicy.webRtcEnabled) return LocalOnlyPolicy.disabled("webrtc")
         if (sessionId.isBlank()) {
             return ApiResponse.Error("Missing required param: 'sessionId'")
         }
@@ -2355,7 +2372,8 @@ class ApiHandler(
         ApiResponse.RawObject(KeepAliveController.getStatusJson(context))
 
     fun setReconnectAfterRestartEnabled(enabled: Boolean): ApiResponse =
-        setReconnectAfterRestart(ConfigManager.getInstance(context), enabled)
+        if (!LocalOnlyPolicy.cloudReverseEnabled) LocalOnlyPolicy.disabled("cloud")
+        else setReconnectAfterRestart(ConfigManager.getInstance(context), enabled)
 
     fun getReconnectAfterRestartStatus(): ApiResponse =
         buildReconnectAfterRestartStatus(ConfigManager.getInstance(context))
@@ -2368,6 +2386,7 @@ class ApiHandler(
     }
 
     fun listFiles(path: String): ApiResponse {
+        if (!LocalOnlyPolicy.fileEndpointsEnabled) return LocalOnlyPolicy.disabled("files")
         fileOperationsUnavailableResponse()?.let { return it }
         return fileOperations.listFiles(path).fold(
             onSuccess = { response ->
@@ -2386,6 +2405,7 @@ class ApiHandler(
     }
 
     fun downloadFile(path: String): ApiResponse {
+        if (!LocalOnlyPolicy.fileEndpointsEnabled) return LocalOnlyPolicy.disabled("files")
         fileOperationsUnavailableResponse()?.let { return it }
         if (path.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'path'")
@@ -2408,6 +2428,7 @@ class ApiHandler(
     }
 
     fun uploadFile(path: String, data: ByteArray): ApiResponse {
+        if (!LocalOnlyPolicy.fileEndpointsEnabled) return LocalOnlyPolicy.disabled("files")
         fileOperationsUnavailableResponse()?.let { return it }
         if (path.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'path'")
@@ -2428,6 +2449,7 @@ class ApiHandler(
     }
 
     fun deleteFile(path: String): ApiResponse {
+        if (!LocalOnlyPolicy.fileEndpointsEnabled) return LocalOnlyPolicy.disabled("files")
         fileOperationsUnavailableResponse()?.let { return it }
         if (path.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'path'")
@@ -2449,6 +2471,7 @@ class ApiHandler(
     }
 
     fun fetchFile(url: String, path: String): ApiResponse {
+        if (!LocalOnlyPolicy.fileEndpointsEnabled) return LocalOnlyPolicy.disabled("files")
         fileOperationsUnavailableResponse()?.let { return it }
         if (url.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'url'")
@@ -2472,6 +2495,7 @@ class ApiHandler(
     }
 
     fun pushFile(url: String, path: String): ApiResponse {
+        if (!LocalOnlyPolicy.fileEndpointsEnabled) return LocalOnlyPolicy.disabled("files")
         fileOperationsUnavailableResponse()?.let { return it }
         if (url.isEmpty()) {
             return ApiResponse.Error("Missing required param: 'url'")
