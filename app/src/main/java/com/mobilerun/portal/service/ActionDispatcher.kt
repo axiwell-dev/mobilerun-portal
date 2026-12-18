@@ -2,7 +2,7 @@ package com.mobilerun.portal.service
 
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
-import com.mobilerun.portal.sms.SmsBridgeApi
+import com.mobilerun.portal.config.LocalOnlyPolicy
 import com.mobilerun.portal.triggers.TriggerApi
 import com.mobilerun.portal.triggers.TriggerApiResult
 import org.json.JSONArray
@@ -70,9 +70,12 @@ class ActionDispatcher(
     ): ApiResponse {
         // Normalize action name (handle both "action.tap" and "/action/tap" styles)
         val normalized = action.removePrefix("/action/").removePrefix("action.").removePrefix("/")
-        if (origin == Origin.WEBSOCKET_REVERSE && SmsBridgeApi.isBridgeCall(normalized, params)) {
-            return apiHandler.handleSmsBridge(normalized, params)
+        // Fiona local-only: no reverse/cloud origin and no disabled surfaces,
+        // regardless of transport (HTTP, local WS, ContentProvider, headless).
+        if (origin == Origin.WEBSOCKET_REVERSE && !LocalOnlyPolicy.cloudReverseEnabled) {
+            return LocalOnlyPolicy.disabled("cloud_reverse")
         }
+        LocalOnlyPolicy.isDisabledMethod(normalized)?.let { return LocalOnlyPolicy.disabled(it) }
         return when (val method = normalized) {
             "tap" -> {
                 val x = params.optInt("x", 0)
