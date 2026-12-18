@@ -50,6 +50,9 @@ internal fun buildReconnectAfterRestartStatus(configManager: ConfigManager): Api
     )
 
 internal fun setReconnectAfterRestart(configManager: ConfigManager, enabled: Boolean): ApiResponse {
+    if (!com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) {
+        return com.mobilerun.portal.config.LocalOnlyPolicy.disabled("cloud")
+    }
     if (enabled && !configManager.hasCloudCredentials) {
         return ApiResponse.Error("Connect to Mobilerun first: no cloud credentials are saved")
     }
@@ -60,6 +63,8 @@ internal fun setReconnectAfterRestart(configManager: ConfigManager, enabled: Boo
 /** Resumes the cloud connection after a reboot or app update when the user opted in. */
 class ReverseConnectionRestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        // Fiona local-only: never reconnect to cloud after boot/update.
+        if (!com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) return
         val action = intent?.action
         resumeReverseConnectionAfterRestart(
             action = action,

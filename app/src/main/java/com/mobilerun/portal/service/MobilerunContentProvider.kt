@@ -324,6 +324,9 @@ internal fun handleCloudConnectInsert(
         )
     },
 ): ApiResponse {
+    if (!com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) {
+        return com.mobilerun.portal.config.LocalOnlyPolicy.disabled("cloud")
+    }
     val appContext = providerContext?.applicationContext
         ?: return ApiResponse.Error("context unavailable")
     val apiKey = sequenceOf("api_key", "token")
@@ -530,6 +533,9 @@ internal fun handleReverseConnectionConfigInsert(
     },
     publishConnectionState: (ConnectionState) -> Unit = ConnectionStateManager::setState,
 ): ApiResponse {
+    if (!com.mobilerun.portal.config.LocalOnlyPolicy.cloudReverseEnabled) {
+        return com.mobilerun.portal.config.LocalOnlyPolicy.disabled("cloud")
+    }
     return try {
         val url = readStringValue(values, "url")
         val token = readStringValue(values, "token")
